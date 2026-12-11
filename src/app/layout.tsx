@@ -25,9 +25,24 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://triageng.vercel.app"),
   title: "TriageNG — Multilingual Symptom Triage for Nigeria",
   description:
-    "Calm, evidence-guided symptom triage, safety red-flag screening, and clinician handoff summaries in English, Nigerian Pidgin, Yoruba, Igbo, and Hausa.",
+    "Symptom triage in English, Pidgin, Yorùbá, Igbo, and Hausa with instant 112/767 emergency red-flag guards, spoken audio advice, doctor summary cards, and nearby clinics.",
+  openGraph: {
+    type: "website",
+    url: "https://triageng.vercel.app",
+    siteName: "TriageNG",
+    title: "TriageNG — Multilingual Symptom Triage for Nigeria",
+    description:
+      "Fast symptom triage in English, Pidgin, Yorùbá, Igbo & Hausa with instant 112/767 emergency guards, audio advice, Doctor-Ready Summary Cards, and a nearby clinics map.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TriageNG — Multilingual Symptom Triage for Nigeria",
+    description:
+      "Symptom triage in English, Pidgin, Yorùbá, Igbo & Hausa with instant 112/767 emergency guards, Doctor Summary Cards, and nearby clinics.",
+  },
 };
 
 export default function RootLayout({
