@@ -97,8 +97,11 @@ async function withTimeout<T>(
     }, timeoutMs);
   });
 
+  const opPromise = operation(controller.signal);
+  opPromise.catch(() => {});
+
   try {
-    return await Promise.race([operation(controller.signal), timeoutPromise]);
+    return await Promise.race([opPromise, timeoutPromise]);
   } finally {
     if (timerId !== undefined) {
       clearTimeout(timerId);
@@ -123,6 +126,7 @@ function buildSystemInstruction(language: LanguageCode): string {
 function normalizeForMatch(input: string): string {
   return input
     .toLowerCase()
+    .replace(/[’‘`ʼ]/g, "'")
     .replace(/ɓ/g, "b")
     .replace(/ɗ/g, "d")
     .replace(/ƙ/g, "k")
@@ -135,10 +139,14 @@ function inferSymptomCluster(intake: SymptomIntake): SymptomCluster {
   const combined = normalizeForMatch(
     [...intake.selectedChips, intake.description].join(" "),
   );
+  const withoutNegatedFever = combined.replace(
+    /\b(?:no|without|not)\s+(?:any\s+)?(?:high\s+)?(?:fever|hot body|chills|shiver\w*|iba|ahu oku|zazzabi)\b/g,
+    " ",
+  );
 
   if (
     /\b(fever|hot body|chills|shiver\w*|iba|ahu oku|zazzabi|malaria|rigor\w*)\b/.test(
-      combined,
+      withoutNegatedFever,
     )
   ) {
     return "febrile";
@@ -345,11 +353,26 @@ function buildFallbackFollowups(intake: SymptomIntake): FollowupQuestion[] {
   }));
 }
 
+const SEVERE_ANSWER_PATTERNS: RegExp[] = [
+  // Unable to keep fluids down / persistent vomiting
+  /\b(no,?\s*(i dey )?vomit\w*|everything dey comot|cannot keep|unable to keep|no fit hold water)\b/,
+  /\b(rara,\s*(mo n bi|gbogbo re n bi|mi o le mu omi duro)|mba,\s*(ana m agbo|enweghi m ike idebe mmiri|ihe niile na-aputa)|a'a,\s*(ina amai|ruwa ba ya zama|komai yana dawowa))\b/,
+  // Breathing distress at rest
+  /\b(short of breath|breathing dey hard|eemi n soro|iku ume na-esiri m ike|numfashi yana wahala)\b/,
+  // Affirmative blood in stool or severe pain (never bare negated "blood"/"obara")
+  /\b(yes,?\s*blood|blood or (?:strong|severe) pain|blood in (?:stool|vomit|urine)|eje tabi irora|obara ma o bu|akwai jini)\b/,
+  // Neurological / yellow eyes / severe weakness
+  /\b(eye yellow|head dey scatter|confusion|too weak|body weak or eye dey turn)\b/,
+  /\b(bee ni,\s*o han gbangba|ee,\s*o na-egosi|eh,\s*ina ganin haka)\b/,
+  /\b(rara,\s*ara re ju|mba,\s*ahu adighi ike|a'a,\s*kasala ko jiri)\b/,
+  /\bgiri\b/,
+];
+
 function hasSevereEscalationAnswer(answers: FollowupAnswer[]): boolean {
-  const joined = normalizeForMatch(answers.map((a) => a.answer).join(" | "));
-  return /\b(no,?\s*(i dey )?vomit\w*|everything dey comot|cannot keep|unable to keep|short of breath|breathing dey hard|eye yellow|confusion|blood|too weak|rara,\s*mo n bi|giri|mba,\s*ana m agbo|obara|a'a,\s*ina amai|akwai jini|wahala ko a zaune)\b/.test(
-    joined,
-  );
+  return answers.some((item) => {
+    const normalized = normalizeForMatch(item.answer);
+    return SEVERE_ANSWER_PATTERNS.some((pattern) => pattern.test(normalized));
+  });
 }
 
 function determineFallbackUrgency(
@@ -367,7 +390,7 @@ function determineFallbackUrgency(
     return "emergency";
   }
 
-  const prolonged = /\b(3|4|5|6|7|week|month|long|many days)\b/i.test(
+  const prolonged = /\b(3|4|5|6|7|weeks?|months?|long|many days)\b/i.test(
     intake.duration,
   );
 

@@ -168,6 +168,95 @@ describe("gemini fallback behavior", () => {
     expect(res.source).toBe("fallback");
     expect(res.urgency).toBe("emergency");
   });
+
+  it("keeps mild GI intake at 'home' when follow-up denies blood in stool", async () => {
+    const mildGiEn: SymptomIntake = {
+      language: "en",
+      ageGroup: "adult",
+      duration: "1 day",
+      severity: 3,
+      selectedChips: ["Diarrhea"],
+      description: "Mild watery stool since morning, no fever",
+    };
+    const resEn = await generateTriageAssessment(mildGiEn, [
+      {
+        question: "Have you noticed blood in your stool, black stool, or high fever?",
+        answer: "No blood or high fever",
+      },
+    ]);
+    expect(resEn.source).toBe("fallback");
+    expect(resEn.urgency).toBe("home");
+
+    const resPcm = await generateTriageAssessment(
+      { ...mildGiEn, language: "pcm" },
+      [
+        {
+          question: "Blood dey your shit?",
+          answer: "No blood, no strong fever",
+        },
+      ],
+    );
+    expect(resPcm.urgency).toBe("home");
+
+    const resIg = await generateTriageAssessment(
+      { ...mildGiEn, language: "ig" },
+      [
+        {
+          question: "Ọ̀ dị ọbara n'ime nsị gị?",
+          answer: "Mba, ọbara adịghị",
+        },
+      ],
+    );
+    expect(resIg.urgency).toBe("home");
+  });
+
+  it("escalates affirmative blood or severe localized follow-up answers across yo/ig/ha (including curly apostrophes)", async () => {
+    const haSevere: SymptomIntake = {
+      language: "ha",
+      ageGroup: "adult",
+      duration: "2 days",
+      severity: 7,
+      selectedChips: ["Fever", "Vomiting"],
+      description: "Zazzabi da amai",
+    };
+    const resHa = await generateTriageAssessment(haSevere, [
+      {
+        question: "Za ka iya shan ruwa?",
+        answer: "A’a, ina amai sosai",
+      },
+    ]);
+    expect(resHa.urgency).toBe("emergency");
+
+    const igBlood: SymptomIntake = {
+      language: "ig",
+      ageGroup: "adult",
+      duration: "1 day",
+      severity: 7,
+      selectedChips: ["Stomach Pain", "Diarrhea"],
+      description: "Afọ mgbu",
+    };
+    const resIg = await generateTriageAssessment(igBlood, [
+      {
+        question: "Ọ̀ dị ọbara n'ime nsị gị?",
+        answer: "Ee, ọbara ma ọ bụ oke mgbu",
+      },
+    ]);
+    expect(resIg.urgency).toBe("emergency");
+  });
+
+  it("routes prolonged plural durations like '2 weeks' or '3 months' to 'clinic'", async () => {
+    const mildProlonged: SymptomIntake = {
+      language: "en",
+      ageGroup: "adult",
+      duration: "2 weeks",
+      severity: 3,
+      selectedChips: ["Cough"],
+      description: "Light cough that has lasted two weeks",
+    };
+    const res = await generateTriageAssessment(mildProlonged, []);
+    expect(res.source).toBe("fallback");
+    expect(res.urgency).toBe("clinic");
+  });
 });
 
 describe("gemini structured API integration and resilience", () => {
@@ -292,15 +381,21 @@ describe("gemini structured API integration and resilience", () => {
     expect(assessment.source).toBe("fallback");
   });
 
-  it("enforces the 12-second timeout and falls back cleanly when Gemini hangs", async () => {
+  it("enforces the 12-second timeout and falls back cleanly when Gemini hangs or aborts late", async () => {
     vi.useFakeTimers();
     mockGenerateContent.mockImplementation(
-      () => new Promise(() => {}),
+      (req: { config?: { abortSignal?: AbortSignal } }) =>
+        new Promise((_, reject) => {
+          req.config?.abortSignal?.addEventListener("abort", () => {
+            setTimeout(() => reject(new Error("AbortError")), 10);
+          });
+        }),
     );
 
     const promise = generateTriageAssessment(intake, []);
     await vi.advanceTimersByTimeAsync(12_500);
     const res = await promise;
+    await vi.advanceTimersByTimeAsync(50);
 
     expect(res.source).toBe("fallback");
     expect(["emergency", "clinic", "home"]).toContain(res.urgency);
