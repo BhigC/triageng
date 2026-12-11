@@ -19,7 +19,7 @@ import type {
 export interface FollowupStepProps {
   language: LanguageCode;
   questions: FollowupQuestion[];
-  source: "gemini" | "fallback";
+  source?: "gemini" | "fallback";
   onBack: () => void;
   onComplete: (answers: FollowupAnswer[]) => void;
   isLoading: boolean;
@@ -89,7 +89,7 @@ function getEffectiveAnswer(draft?: QuestionDraft): string {
 export function FollowupStep({
   language,
   questions,
-  source,
+  source = "gemini",
   onBack,
   onComplete,
   isLoading,
@@ -182,7 +182,7 @@ export function FollowupStep({
               ? "Standard clinical guide"
               : "Tailored follow-up"}
           </span>
-          <span className="rounded-full border border-primary/20 bg-primary-tint px-3 py-1 font-mono text-xs font-semibold tabular-nums text-primary">
+          <span className="rounded-full border border-primary/20 bg-primary-tint px-3 py-1 font-sans text-xs font-semibold tabular-nums text-primary">
             Step 2 of 2
           </span>
         </div>
@@ -338,11 +338,11 @@ export function FollowupStep({
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>Preparing assessment…</span>
+              <span>Preparing triage result…</span>
             </>
           ) : (
             <>
-              <span>Get Triage Assessment</span>
+              <span>Get Triage Result</span>
               <ArrowRight
                 className="h-4 w-4"
                 strokeWidth={2}

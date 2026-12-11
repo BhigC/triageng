@@ -111,8 +111,11 @@ export function SymptomIntakeForm({
   const severityMeta = getSeverityMeta(clampedSeverity);
   const sliderPct = ((clampedSeverity - 1) / 9) * 100;
 
-  const sliderStyle = {
+  const trackStyle: CSSProperties = {
     background: `linear-gradient(to right, ${severityMeta.accent} 0%, ${severityMeta.accent} ${sliderPct}%, #E7E5E4 ${sliderPct}%, #E7E5E4 100%)`,
+  };
+
+  const sliderStyle = {
     "--slider-accent": severityMeta.accent,
   } as CSSProperties;
 
@@ -320,7 +323,14 @@ export function SymptomIntakeForm({
               </div>
             </div>
 
-            <div className="flex min-h-[44px] items-center">
+            <div className="relative flex h-11 items-center">
+              <div
+                aria-hidden="true"
+                style={trackStyle}
+                className={`pointer-events-none absolute inset-x-0 h-2 rounded-full ${
+                  isLoading ? "opacity-55" : ""
+                }`}
+              />
               <input
                 id={severityInputId}
                 type="range"
@@ -337,11 +347,11 @@ export function SymptomIntakeForm({
                   })
                 }
                 style={sliderStyle}
-                className="triage-slider"
+                className="triage-slider relative z-10 h-11 w-full"
               />
             </div>
 
-            <div className="flex items-center justify-between font-mono text-xs tabular-nums text-muted">
+            <div className="flex items-center justify-between font-sans text-xs tabular-nums text-muted">
               <span>1 · Mild</span>
               <span>5</span>
               <span>10 · Severe</span>
@@ -361,7 +371,7 @@ export function SymptomIntakeForm({
               {copy.symptomsLabel}
             </span>
             {intake.selectedChips.length > 0 && (
-              <span className="font-mono text-xs font-semibold tabular-nums text-primary">
+              <span className="font-sans text-xs font-semibold tabular-nums text-primary">
                 {intake.selectedChips.length} selected
               </span>
             )}
@@ -567,12 +577,12 @@ export function SymptomIntakeForm({
           />
           <span>
             Emergency symptoms like chest pain or trouble breathing are detected
-            instantly — calls{" "}
-            <span className="font-mono font-semibold tabular-nums text-ink">
+            instantly — call{" "}
+            <span className="font-sans font-semibold tabular-nums text-ink">
               112
             </span>{" "}
             /{" "}
-            <span className="font-mono font-semibold tabular-nums text-ink">
+            <span className="font-sans font-semibold tabular-nums text-ink">
               767
             </span>
           </span>
