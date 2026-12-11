@@ -65,7 +65,11 @@ function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null 
 }
 
 function getSpeechSynthesis(): SpeechSynthesis | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+  if (
+    typeof window === "undefined" ||
+    !("speechSynthesis" in window) ||
+    typeof SpeechSynthesisUtterance === "undefined"
+  ) {
     return null;
   }
 
@@ -147,6 +151,16 @@ function teardownRecognition(instance: SpeechRecognitionInstance | null): void {
   }
 }
 
+function teardownUtterance(utterance: SpeechSynthesisUtterance | null): void {
+  if (!utterance) {
+    return;
+  }
+
+  utterance.onstart = null;
+  utterance.onend = null;
+  utterance.onerror = null;
+}
+
 export interface UseSpeechResult {
   isListening: boolean;
   isSpeaking: boolean;
@@ -181,13 +195,8 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
       teardownRecognition(recognitionRef.current);
       recognitionRef.current = null;
 
-      const activeUtterance = utteranceRef.current;
-      if (activeUtterance) {
-        activeUtterance.onstart = null;
-        activeUtterance.onend = null;
-        activeUtterance.onerror = null;
-        utteranceRef.current = null;
-      }
+      teardownUtterance(utteranceRef.current);
+      utteranceRef.current = null;
 
       const synthesis = getSpeechSynthesis();
       if (synthesis) {
@@ -284,6 +293,9 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
   );
 
   const stopSpeaking = useCallback(() => {
+    teardownUtterance(utteranceRef.current);
+    utteranceRef.current = null;
+
     const synthesis = getSpeechSynthesis();
     if (synthesis) {
       try {
@@ -292,7 +304,6 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
         // Ignore cancel errors.
       }
     }
-    utteranceRef.current = null;
     setIsSpeaking(false);
   }, []);
 
@@ -304,7 +315,7 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
       }
 
       const synthesis = getSpeechSynthesis();
-      if (!synthesis || typeof SpeechSynthesisUtterance === "undefined") {
+      if (!synthesis) {
         setError("Audio playback is not supported in this browser.");
         return;
       }
@@ -312,6 +323,8 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
       setError(null);
 
       try {
+        teardownUtterance(utteranceRef.current);
+        utteranceRef.current = null;
         synthesis.cancel();
 
         const utterance = new SpeechSynthesisUtterance(trimmed);
@@ -327,20 +340,25 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
         utterance.rate = TTS_RATE;
 
         utterance.onstart = () => {
+          if (utteranceRef.current !== utterance) {
+            return;
+          }
           setIsSpeaking(true);
         };
 
         utterance.onend = () => {
-          if (utteranceRef.current === utterance) {
-            utteranceRef.current = null;
+          if (utteranceRef.current !== utterance) {
+            return;
           }
+          utteranceRef.current = null;
           setIsSpeaking(false);
         };
 
         utterance.onerror = (event) => {
-          if (utteranceRef.current === utterance) {
-            utteranceRef.current = null;
+          if (utteranceRef.current !== utterance) {
+            return;
           }
+          utteranceRef.current = null;
           setIsSpeaking(false);
           if (event.error !== "canceled" && event.error !== "interrupted") {
             setError("Audio playback could not complete in this browser.");
