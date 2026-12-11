@@ -36,14 +36,21 @@ interface LocalizedEmergencyCopy {
   selfHarmSummary: string;
   selfHarmAudioScript: string;
   selfHarmActions: string[];
+  selfHarmRedFlagsToWatch: string[];
+  selfHarmSelfCareTips: string[];
 }
 
 function normalizeText(input: string): string {
   return input
     .toLowerCase()
+    .replace(/ɓ/g, "b")
+    .replace(/ɗ/g, "d")
+    .replace(/ƙ/g, "k")
+    .replace(/ƴ/g, "y")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/['’`]/g, "'")
+    .replace(/['’`ʼ]/g, "'")
+    .replace(/'y/g, "y")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -74,7 +81,8 @@ const CHEST_PAIN_PATTERNS: RegExp[] = [
 ];
 
 const SEVERE_CHEST_PAIN_PATTERNS: RegExp[] = [
-  /\b(?:crushing|squeezing|tight|heavy|severe|sharp|stabbing|radiating)\s+chest\s*(?:pain|pressure|tightness)?\b/,
+  /\b(?:crushing|squeezing|tight|heavy|severe|sharp|stabbing|radiating)\s+chest\s+(?:pain|pressure|tightness|ache|squeezing)\b/,
+  /\b(?:crushing|squeezing|severe)\s+chest\b(?!\s+(?:congestion|cold|cough|mucus|phlegm)\b)/,
   /\bchest\s+(?:tightness|crushing|pressure)\b/,
   /\bchest\s+(?:dey\s+)?pain\s+(?:me\s+)?(?:bad|plenty|well well|seriously)\b/,
   /\baya\s+(?:mi\s+)?n\s+dun\s+(?:mi\s+)?(?:gan|pupo)\b/,
@@ -107,6 +115,7 @@ const SEVERE_BREATHING_STANDALONE: RegExp[] = [
   /\beemi\s+(?:n\s+le|ti\s+lo|ko\s+to|n\s+ro)\b/,
   /\biku\s+ume\s+na[- ]esiri\b/,
   /\bba\s+zan\s+iya\s+numfashi\s+ba\b/,
+  /\bkasa\s+numfashi\b/,
   /\bwahalar\s+numfashi\b/,
 ];
 
@@ -140,13 +149,13 @@ const NEUROLOGICAL_STROKE_PATTERNS: RegExp[] = [
   /\bweakness\s+on\s+one\s+side\b/,
   /\bnumbness\s+on\s+one\s+side\b/,
   /\bsudden\s+confusion\b/,
-  /\b(?:unconscious|unresponsive|passed\s+out|fainted|fainting)\b/,
+  /\b(?:unconscious|unresponsive|fainted|fainting)\b/,
   /\b(?:seizure|seizures|convulsion|convulsions|convulsing)\b/,
   /\bworst\s+headache\b/,
   /\bmouth\s+(?:don\s+)?bend\b/,
   /\bface\s+(?:don\s+)?bend\b/,
   /\bdey\s+convulse\b/,
-  /\bpass\s+out\b/,
+  /\bpass(?:ed)?\s+out\b(?!\s+(?:watery\s+)?(?:stool|urine|gas|wind|faeces|feces|poop|poo)\b)/,
   /\bno\s+fit\s+talk\b/,
   /\b(?:o\s+)?daku\b/,
   /\bgiri\b/,
@@ -186,7 +195,7 @@ const PREGNANCY_MARKERS: RegExp[] = [
 
 const PREGNANCY_DANGER_MARKERS: RegExp[] = [
   /\bbleeding\b/,
-  /\bblood\b/,
+  /\b(?:spotting|passing\s+blood|blood\s+(?:coming|flowing|from|in\s+urine|in\s+stool|clots?|everywhere|no\s+(?:wan\s+)?stop|dey\s+comot)|plenty\s+blood)\b/,
   /\beje\b/,
   /\bobara\b/,
   /\bjini\b/,
@@ -216,7 +225,7 @@ const INFANT_FEVER_PATTERNS: RegExp[] = [
   /\bhot\s+body\b/,
   /\bburning\s+up\b/,
   /\biba\b/,
-  /\bara\s+(?:omo\s+|re\s+)?gbona\b/,
+  /\bara\s+(?:omo\s+|re\s+)?(?:n\s+)?gbona\b/,
   /\bahu\s+(?:nwa\s+)?(?:na[- ]ekpo\s+)?oku\b/,
   /\bna[- ]ekpo\s+oku\b/,
   /\bzazzabi\b/,
@@ -462,6 +471,16 @@ const EMERGENCY_COPY: Record<LanguageCode, LocalizedEmergencyCopy> = {
       "Move away from anything you could use to hurt yourself and stay with a trusted friend or family member.",
       "Tell the person beside you or the responder directly that you need urgent safety support.",
     ],
+    selfHarmRedFlagsToWatch: [
+      "Stronger urges to harm yourself or feeling unable to stay safe alone",
+      "Making a specific plan or gathering items to hurt yourself",
+      "Feeling completely overwhelmed, hopeless, or disconnected from people around you",
+    ],
+    selfHarmSelfCareTips: [
+      "Stay in a safe space with a trusted friend, relative, or caregiver — do not stay isolated.",
+      "Put distance between yourself and any sharp objects, medications, or anything harmful.",
+      "Take slow breaths and reach out to emergency support (112 or 767) immediately.",
+    ],
   },
   pcm: {
     headline: "Go Emergency Hospital Sharp-Sharp Now",
@@ -564,6 +583,16 @@ const EMERGENCY_COPY: Record<LanguageCode, LocalizedEmergencyCopy> = {
       "Move far from anything wey fit hurt you and stay with person wey you trust.",
       "Tell di person near you say you need urgent help now.",
     ],
+    selfHarmRedFlagsToWatch: [
+      "Mind dey push you stronger to hurt yourself or you feel say you no fit stay safe alone",
+      "You dey plan or gather anything to hurt yourself",
+      "You dey feel completely hopeless or you wan lock yourself away from people",
+    ],
+    selfHarmSelfCareTips: [
+      "Stay for open, safe place with person wey you trust — no stay alone inside room.",
+      "Keep anything sharp or harmful far away from where you dey.",
+      "Breathe slow-slow and call 112 or 767 or go nearest hospital emergency unit sharp-sharp.",
+    ],
   },
   yo: {
     headline: "Wá Ìtọ́jú Pàjáwìrì Lọ́gán Bayìí",
@@ -650,6 +679,16 @@ const EMERGENCY_COPY: Record<LanguageCode, LocalizedEmergencyCopy> = {
       "Pe 112 tàbí 767 lẹ́sẹ̀kẹsẹ̀, tàbí lọ sí ilé-ìwòsàn pàjáwìrì tó sún mọ́ ọ.",
       "Yẹra fún ohunkóhun tó lè ṣe ọ́ léṣe kí o sì dúró pẹ̀lú ẹnì kan tí o fọkàn tán.",
       "Sọ fún ẹni tó wà lẹ́gbẹ̀ẹ́ rẹ pé o nílò ìrànlọ́wọ́ kíákíá.",
+    ],
+    selfHarmRedFlagsToWatch: [
+      "Ìtara líle láti ṣe ara rẹ léṣe tàbí àìlè wà láìléwu nìkan",
+      "Ṣíṣe ètò pàtó tàbí kíkó ohun ìpalára jọ",
+      "Ìrẹ̀wẹ̀sì ọkàn tó le gan-an tàbí yíyẹra fún gbogbo ènìyàn",
+    ],
+    selfHarmSelfCareTips: [
+      "Dúró ní ibi tó láàbò pẹ̀lú ọ̀rẹ́, mọ̀lẹ́bí, tàbí alábòójútó — má ṣe dá wà.",
+      "Fi ààyè sílẹ̀ láàárín ara rẹ àti ohunkóhun tó lè ṣe ọ́ léṣe.",
+      "Mí sílẹ̀ jẹ́ẹ́jẹ́ẹ́ kí o sì pe 112 tàbí 767 lẹ́sẹ̀kẹsẹ̀ fún ìrànlọ́wọ́.",
     ],
   },
   ig: {
@@ -738,6 +777,16 @@ const EMERGENCY_COPY: Record<LanguageCode, LocalizedEmergencyCopy> = {
       "Wepụ onwe gị n'ihe ọ bụla nwere ike imerụ gị ahụ ma nọnyere onye ị tụkwasịrị obi.",
       "Gwa onye nọ gị nso na ị chọrọ enyemaka ozugbo.",
     ],
+    selfHarmRedFlagsToWatch: [
+      "Ọchịchọ siri ike imerụ onwe gị ahụ ma ọ bụ enweghị ike ịnọ na nchebe naanị gị",
+      "Ịkpa atụmatụ ma ọ bụ ịchịkọta ihe nwere ike imerụ gị ahụ",
+      "Mmetụta enweghị olileanya siri ike ma ọ bụ izere ndị mmadụ niile",
+    ],
+    selfHarmSelfCareTips: [
+      "Nọrọ n'ebe dị nchebe na enyi ma ọ bụ onye ezinụlọ — anọla naanị gị.",
+      "Wepụ ihe ọ bụla dị nkọ ma ọ bụ nke nwere ike imerụ gị ahụ nso gị.",
+      "Kuo ume nwayọọ ma kpọọ 112 ma ọ bụ 767 ozugbo maka enyemaka.",
+    ],
   },
   ha: {
     headline: "Nemi Taimakon Gaggawa na Asibiti Yanzu",
@@ -825,6 +874,16 @@ const EMERGENCY_COPY: Record<LanguageCode, LocalizedEmergencyCopy> = {
       "Ku nisanta kanku da duk abin da zai iya cutar da ku kuma ku zauna tare da amintaccen mutum.",
       "Ku sanar da na kusa da ku cewa kuna buƙatar taimakon gaggawa.",
     ],
+    selfHarmRedFlagsToWatch: [
+      "Ƙaruwar sha'awar cutar da kai ko kasa kasancewa cikin aminci kai kaɗai",
+      "Shirya wani shiri ko tattara abubuwan da za su iya cutar da kai",
+      "Tsananin yanke ƙauna ko nisanta kanka daga kowa",
+    ],
+    selfHarmSelfCareTips: [
+      "Ku zauna a wuri mai aminci tare da aboki ko ɗan uwa — kada ku zauna ku kaɗai.",
+      "Ku nisanta kanku da duk wani abu mai kaifi ko mai haɗari.",
+      "Ku ja numfashi a hankali kuma ku kira 112 ko 767 nan take domin samun taimako.",
+    ],
   },
 };
 
@@ -864,6 +923,12 @@ export function buildEmergencyResult(
   const immediateActions = isSelfHarmOnly
     ? copy.selfHarmActions
     : copy.immediateActions;
+  const redFlagsToWatch = isSelfHarmOnly
+    ? copy.selfHarmRedFlagsToWatch
+    : copy.redFlagsToWatch;
+  const selfCareTips = isSelfHarmOnly
+    ? copy.selfHarmSelfCareTips
+    : copy.selfCareTips;
 
   const possibleCauses: PossibleCause[] = [];
   const seenCauseNames = new Set<string>();
@@ -906,10 +971,10 @@ export function buildEmergencyResult(
     headline,
     summary,
     audioScript,
-    redFlagsToWatch: copy.redFlagsToWatch,
+    redFlagsToWatch,
     possibleCauses,
     immediateActions,
-    selfCareTips: copy.selfCareTips,
+    selfCareTips,
     doctorSummary: {
       chiefComplaint,
       onsetAndDuration: intake.duration,

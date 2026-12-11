@@ -35,6 +35,36 @@ describe("detectRedFlags", () => {
     expect(matches).toEqual([]);
   });
 
+  it("does not falsely flag mild heavy chest congestion", () => {
+    const matches = detectRedFlags({
+      ...base,
+      description: "mild heavy chest congestion",
+      severity: 3,
+    });
+    expect(matches).toEqual([]);
+  });
+
+  it("does not falsely flag Nigerian English 'pass out watery stool'", () => {
+    const matches = detectRedFlags({
+      ...base,
+      language: "pcm",
+      description: "I dey pass out watery stool since morning",
+      severity: 5,
+    });
+    expect(matches.some((m) => m.id === "neurological_stroke")).toBe(false);
+    expect(matches).toEqual([]);
+  });
+
+  it("does not falsely flag pregnancy blood test", () => {
+    const matches = detectRedFlags({
+      ...base,
+      description: "I am pregnant and came for a blood test",
+      severity: 2,
+    });
+    expect(matches.some((m) => m.id === "pregnancy_emergency")).toBe(false);
+    expect(matches).toEqual([]);
+  });
+
   it("does not falsely flag mild headache or common cold symptoms", () => {
     const matches = detectRedFlags({
       ...base,
@@ -76,7 +106,7 @@ describe("detectRedFlags", () => {
       ...base,
       language: "yo",
       ageGroup: "infant",
-      description: "ara ọmọ gbóná gan",
+      description: "ara ọmọ ń gbóná gan",
     });
     const igboMatches = detectRedFlags({
       ...base,
@@ -88,7 +118,7 @@ describe("detectRedFlags", () => {
       ...base,
       language: "ha",
       ageGroup: "infant",
-      description: "jikin jariri yana da zazzabi",
+      description: "jikin jariri yana da zazzaɓi",
     });
     expect(pidginMatches.some((m) => m.id === "infant_fever")).toBe(true);
     expect(yorubaMatches.some((m) => m.id === "infant_fever")).toBe(true);
@@ -214,6 +244,27 @@ describe("detectRedFlags", () => {
     }
   });
 
+  it("normalizes Hausa hooked letters (ɓ, ɗ, ƙ, ƴ, 'y) across emergency categories", () => {
+    const chest = detectRedFlags({
+      ...base,
+      language: "ha",
+      description: "ciwon ƙirji da kasa numfashi",
+    });
+    const bleeding = detectRedFlags({
+      ...base,
+      language: "ha",
+      description: "jini ya ƙi tsayawa",
+    });
+    const seizure = detectRedFlags({
+      ...base,
+      language: "ha",
+      description: "yana da farfaɗiya",
+    });
+    expect(chest.some((m) => m.id === "cardiac_respiratory")).toBe(true);
+    expect(bleeding.some((m) => m.id === "severe_bleeding")).toBe(true);
+    expect(seizure.some((m) => m.id === "neurological_stroke")).toBe(true);
+  });
+
   it("catches self_harm across languages", () => {
     const cases: Array<{ language: LanguageCode; description: string }> = [
       { language: "en", description: "I want to kill myself tonight" },
@@ -291,5 +342,22 @@ describe("buildEmergencyResult", () => {
       ].join(" ");
       expect(combinedText).not.toMatch(/\b\d+\s*(mg|ml|mcg|iu|tablets?)\b/i);
     }
+  });
+
+  it("uses crisis-specific redFlagsToWatch and selfCareTips when self_harm is the only match", () => {
+    const intake: SymptomIntake = {
+      ...base,
+      language: "en",
+      description: "I want to kill myself tonight",
+    };
+    const matches = detectRedFlags(intake);
+    const result = buildEmergencyResult(intake, matches);
+
+    const combinedGuidance = [
+      ...result.redFlagsToWatch,
+      ...result.selfCareTips,
+    ].join(" ");
+    expect(combinedGuidance).not.toMatch(/painkillers|bleeding|herbal mixtures/i);
+    expect(combinedGuidance).toMatch(/trusted|isolated|harm/i);
   });
 });
