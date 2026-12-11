@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+:root {
+  /* Calm Clinical Editorial Palette */
+  --bg-ground: #FAFAF9;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #E7E5E4;
+  --border-strong: #CBD5E1;
+
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-primary-tint: #F0FDFA;
+
+  --text-ink: #0F172A;
+  --text-muted: #475569;
+
+  /* Urgency Tokens */
+  --urgency-emergency: #DC2626;
+  --urgency-emergency-bg: #FEF2F2;
+  --urgency-clinic: #B45309;
+  --urgency-clinic-bg: #FFFBEB;
+  --urgency-home: #047857;
+  --urgency-home-bg: #ECFDF5;
+}
+
+@theme inline {
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ground: var(--bg-ground);
+  --color-surface: var(--bg-surface);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-ink: var(--text-ink);
+  --color-muted: var(--text-muted);
+  --color-emergency: var(--urgency-emergency);
+  --color-emergency-bg: var(--urgency-emergency-bg);
+  --color-clinic: var(--urgency-clinic);
+  --color-clinic-bg: var(--urgency-clinic-bg);
+  --color-home: var(--urgency-home);
+  --color-home-bg: var(--urgency-home-bg);
+}
+
+html {
+  background-color: var(--bg-ground);
+  color: var(--text-ink);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-ground);
+  color: var(--text-ink);
+  caret-color: var(--color-primary);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: rgba(15, 118, 110, 0.16);
+  color: var(--text-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-ground);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media print {
+  @page {
+    margin: 1.25cm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 11pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    padding: 16px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
