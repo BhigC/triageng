@@ -1,0 +1,211 @@
+@import "tailwindcss";
+
+:root {
+  /* Calm Clinical Editorial Palette */
+  --bg-ground: #FAFAF9;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #E7E5E4;
+  --border-strong: #CBD5E1;
+
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-primary-tint: #F0FDFA;
+
+  --text-ink: #0F172A;
+  --text-muted: #475569;
+
+  /* Urgency Tokens */
+  --urgency-emergency: #DC2626;
+  --urgency-emergency-bg: #FEF2F2;
+  --urgency-clinic: #B45309;
+  --urgency-clinic-bg: #FFFBEB;
+  --urgency-home: #047857;
+  --urgency-home-bg: #ECFDF5;
+}
+
+@theme inline {
+  --font-display: var(--font-hanken-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-source-sans-3), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ground: var(--bg-ground);
+  --color-surface: var(--bg-surface);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-tint: var(--color-primary-tint);
+  --color-ink: var(--text-ink);
+  --color-muted: var(--text-muted);
+  --color-emergency: var(--urgency-emergency);
+  --color-emergency-bg: var(--urgency-emergency-bg);
+  --color-clinic: var(--urgency-clinic);
+  --color-clinic-bg: var(--urgency-clinic-bg);
+  --color-home: var(--urgency-home);
+  --color-home-bg: var(--urgency-home-bg);
+}
+
+html {
+  background-color: var(--bg-ground);
+  color: var(--text-ink);
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-ground);
+  color: var(--text-ink);
+  caret-color: var(--color-primary);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+}
+
+::selection {
+  background-color: rgba(15, 118, 110, 0.16);
+  color: var(--text-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Custom clinical range slider */
+.triage-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+}
+
+.triage-slider:focus-visible {
+  outline: none;
+}
+
+.triage-slider::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.triage-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  margin-top: -8px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  border: 2.5px solid var(--slider-accent, var(--color-primary));
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.16);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.triage-slider:hover::-webkit-slider-thumb {
+  transform: scale(1.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+}
+
+.triage-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.18), 0 1px 4px rgba(15, 23, 42, 0.16);
+}
+
+.triage-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.triage-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  border: 2.5px solid var(--slider-accent, var(--color-primary));
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.16);
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.triage-slider:hover::-moz-range-thumb {
+  transform: scale(1.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+}
+
+.triage-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.18), 0 1px 4px rgba(15, 23, 42, 0.16);
+}
+
+.triage-slider:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Subtle scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-ground);
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media print {
+  @page {
+    margin: 1.25cm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 11pt;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-card {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+    padding: 16px !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
