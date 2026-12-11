@@ -1370,6 +1370,7 @@ export async function generateFollowups(
             systemInstruction: buildSystemInstruction(intake.language),
             responseMimeType: "application/json",
             temperature: 0.2,
+            thinkingConfig: { thinkingBudget: 0 },
             abortSignal,
           },
         }),
@@ -1388,7 +1389,13 @@ export async function generateFollowups(
       questions: validated.questions,
       source: "gemini",
     };
-  } catch {
+  } catch (err) {
+    if (process.env.NODE_ENV !== "test") {
+      console.error(
+        "[TriageNG Gemini followups fallback]",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
     return {
       questions: buildFallbackFollowups(intake),
       source: "fallback",
@@ -1451,6 +1458,7 @@ export async function generateTriageAssessment(
             systemInstruction: buildSystemInstruction(intake.language),
             responseMimeType: "application/json",
             temperature: 0.2,
+            thinkingConfig: { thinkingBudget: 0 },
             abortSignal,
           },
         }),
@@ -1491,7 +1499,13 @@ export async function generateTriageAssessment(
       disclaimer: MEDICAL_DISCLAIMER,
       source: "gemini",
     };
-  } catch {
+  } catch (err) {
+    if (process.env.NODE_ENV !== "test") {
+      console.error(
+        "[TriageNG Gemini assess fallback]",
+        err instanceof Error ? err.message : "unknown error",
+      );
+    }
     return buildFallbackAssessment(intake, answers);
   }
 }

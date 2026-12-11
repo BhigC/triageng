@@ -2,6 +2,8 @@ import { generateFollowups } from "@/lib/gemini";
 import { buildEmergencyResult, detectRedFlags } from "@/lib/red-flags";
 import { SymptomIntakeSchema } from "@/types/triage";
 
+export const maxDuration = 30;
+
 /**
  * POST /api/triage/followups
  * Validates symptom intake, short-circuits immediately on deterministic emergency red flags,

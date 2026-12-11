@@ -2,6 +2,8 @@ import { generateTriageAssessment } from "@/lib/gemini";
 import { buildEmergencyResult, detectRedFlags } from "@/lib/red-flags";
 import { AssessRequestSchema } from "@/types/triage";
 
+export const maxDuration = 30;
+
 /**
  * POST /api/triage/assess
  * Validates intake + follow-up answers, enforces server-side red-flag defense-in-depth,
