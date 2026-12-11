@@ -433,7 +433,20 @@ export function SymptomIntakeForm({
             />
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-border-subtle/80 bg-ground/70 px-3 py-2">
-              {speech.isListening ? (
+              {speech.isTranscribing ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="inline-flex items-center gap-2 text-sm font-medium text-primary"
+                >
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span>Transcribing voice…</span>
+                </div>
+              ) : speech.isListening ? (
                 <div
                   role="status"
                   aria-live="polite"
@@ -463,7 +476,7 @@ export function SymptomIntakeForm({
               {speech.sttSupported ? (
                 <button
                   type="button"
-                  disabled={isLoading}
+                  disabled={isLoading || speech.isTranscribing}
                   aria-pressed={speech.isListening}
                   onClick={handleVoiceToggle}
                   className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
@@ -472,7 +485,16 @@ export function SymptomIntakeForm({
                       : "border-primary/25 bg-primary-tint text-primary hover:border-primary/40 hover:bg-teal-100/60"
                   }`}
                 >
-                  {speech.isListening ? (
+                  {speech.isTranscribing ? (
+                    <>
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>Transcribing…</span>
+                    </>
+                  ) : speech.isListening ? (
                     <>
                       <Square
                         className="h-3.5 w-3.5 fill-current"

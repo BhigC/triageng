@@ -11,7 +11,7 @@ import type {
   UrgencyLevel,
 } from "@/types/triage";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_TIMEOUT_MS = 12_000;
 
 const LANGUAGE_NAMES: Record<LanguageCode, string> = {
@@ -1370,7 +1370,6 @@ export async function generateFollowups(
             systemInstruction: buildSystemInstruction(intake.language),
             responseMimeType: "application/json",
             temperature: 0.2,
-            thinkingConfig: { thinkingBudget: 0 },
             abortSignal,
           },
         }),
@@ -1458,7 +1457,6 @@ export async function generateTriageAssessment(
             systemInstruction: buildSystemInstruction(intake.language),
             responseMimeType: "application/json",
             temperature: 0.2,
-            thinkingConfig: { thinkingBudget: 0 },
             abortSignal,
           },
         }),

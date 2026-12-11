@@ -277,7 +277,7 @@ describe("gemini structured API integration and resilience", () => {
     }
   });
 
-  it("parses and validates Gemini follow-up JSON using gemini-2.5-flash", async () => {
+  it("parses and validates Gemini follow-up JSON using gemini-3.5-flash-lite", async () => {
     mockGenerateContent.mockResolvedValueOnce({
       text: JSON.stringify({
         questions: [
@@ -301,7 +301,7 @@ describe("gemini structured API integration and resilience", () => {
     expect(res.questions[0].id).toBe("q-fluids");
     expect(mockGenerateContent).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         config: expect.objectContaining({
           responseMimeType: "application/json",
         }),

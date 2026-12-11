@@ -54,6 +54,7 @@ const LANGUAGE_TO_LOCALE: Record<LanguageCode, string> = {
 };
 
 const TTS_RATE = 0.96;
+const MAX_RECORDING_MS = 25_000;
 
 function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null {
   if (typeof window === "undefined") {
@@ -62,6 +63,34 @@ function getSpeechRecognitionConstructor(): SpeechRecognitionConstructor | null 
 
   const speechWin = window as SpeechWindow;
   return speechWin.SpeechRecognition ?? speechWin.webkitSpeechRecognition ?? null;
+}
+
+function hasMediaRecorderSupport(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return false;
+  }
+  return (
+    typeof MediaRecorder !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function"
+  );
+}
+
+function pickRecorderMimeType(): string {
+  if (typeof MediaRecorder === "undefined") {
+    return "audio/webm";
+  }
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+  ];
+  for (const mime of candidates) {
+    if (typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(mime)) {
+      return mime;
+    }
+  }
+  return "";
 }
 
 function getSpeechSynthesis(): SpeechSynthesis | null {
@@ -130,6 +159,8 @@ function mapRecognitionError(errorCode: string): string | null {
       return "No microphone was detected. Check your device settings or type your symptoms.";
     case "no-speech":
       return "No speech detected. Please try speaking again.";
+    case "network":
+      return "Browser speech service is unavailable in this browser. Please type your symptoms or try Chrome/Safari.";
     default:
       return "Voice input could not complete. Please try again or type your symptoms.";
   }
@@ -163,6 +194,7 @@ function teardownUtterance(utterance: SpeechSynthesisUtterance | null): void {
 
 export interface UseSpeechResult {
   isListening: boolean;
+  isTranscribing: boolean;
   isSpeaking: boolean;
   sttSupported: boolean;
   ttsSupported: boolean;
@@ -174,26 +206,59 @@ export interface UseSpeechResult {
 }
 
 /**
- * Provides SSR-safe browser speech-to-text and text-to-speech controls
- * tailored to Nigerian English, Pidgin, Yoruba, Igbo, and Hausa locales.
+ * Provides SSR-safe browser speech-to-text (MediaRecorder + Gemini multimodal audio
+ * with Web Speech fallback) and text-to-speech controls for Nigerian languages.
  */
 export function useSpeech(language: LanguageCode): UseSpeechResult {
   const [isListening, setIsListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [sttSupported, setSttSupported] = useState(false);
   const [ttsSupported, setTtsSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
+  const releaseMediaStream = useCallback(() => {
+    if (maxTimerRef.current) {
+      clearTimeout(maxTimerRef.current);
+      maxTimerRef.current = null;
+    }
+    if (streamRef.current) {
+      for (const track of streamRef.current.getTracks()) {
+        track.stop();
+      }
+      streamRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
-    setSttSupported(getSpeechRecognitionConstructor() !== null);
+    setSttSupported(
+      hasMediaRecorderSupport() || getSpeechRecognitionConstructor() !== null,
+    );
     setTtsSupported(getSpeechSynthesis() !== null);
 
     return () => {
       teardownRecognition(recognitionRef.current);
       recognitionRef.current = null;
+
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        try {
+          recorderRef.current.ondataavailable = null;
+          recorderRef.current.onstop = null;
+          recorderRef.current.onerror = null;
+          recorderRef.current.stop();
+        } catch {
+          // Ignore cleanup errors.
+        }
+      }
+      recorderRef.current = null;
+      releaseMediaStream();
 
       teardownUtterance(utteranceRef.current);
       utteranceRef.current = null;
@@ -207,25 +272,13 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
         }
       }
     };
-  }, []);
+  }, [releaseMediaStream]);
 
-  const stopListening = useCallback(() => {
-    const active = recognitionRef.current;
-    if (active) {
-      try {
-        active.stop();
-      } catch {
-        // Ignore stop errors if recognition is already idle.
-      }
-    }
-    setIsListening(false);
-  }, []);
-
-  const startListening = useCallback(
-    (onTranscript: (text: string) => void) => {
+  const startWebSpeechFallback = useCallback(
+    (onTranscript: (text: string) => void, localeOverride?: string) => {
       const RecognitionCtor = getSpeechRecognitionConstructor();
       if (!RecognitionCtor) {
-        setError("Voice input is not supported in this browser.");
+        setError("Voice input is not supported in this browser. Please type your symptoms.");
         return;
       }
 
@@ -234,11 +287,10 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
         recognitionRef.current = null;
       }
 
-      setError(null);
-
       try {
         const recognition = new RecognitionCtor();
-        recognition.lang = LANGUAGE_TO_LOCALE[language];
+        const targetLocale = localeOverride ?? LANGUAGE_TO_LOCALE[language];
+        recognition.lang = targetLocale;
         recognition.continuous = false;
         recognition.interimResults = false;
 
@@ -264,6 +316,16 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
         };
 
         recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
+          if (
+            event.error === "language-not-supported" &&
+            targetLocale !== "en-NG"
+          ) {
+            teardownRecognition(recognition);
+            recognitionRef.current = null;
+            startWebSpeechFallback(onTranscript, "en-NG");
+            return;
+          }
+
           const message = mapRecognitionError(event.error);
           if (message) {
             setError(message);
@@ -290,6 +352,146 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
       }
     },
     [language],
+  );
+
+  const stopListening = useCallback(() => {
+    if (recorderRef.current && recorderRef.current.state !== "inactive") {
+      try {
+        recorderRef.current.stop();
+      } catch {
+        releaseMediaStream();
+      }
+    }
+
+    const active = recognitionRef.current;
+    if (active) {
+      try {
+        active.stop();
+      } catch {
+        // Ignore stop errors if recognition is already idle.
+      }
+    }
+    setIsListening(false);
+  }, [releaseMediaStream]);
+
+  const startListening = useCallback(
+    (onTranscript: (text: string) => void) => {
+      setError(null);
+
+      if (!hasMediaRecorderSupport()) {
+        startWebSpeechFallback(onTranscript);
+        return;
+      }
+
+      if (recorderRef.current && recorderRef.current.state !== "inactive") {
+        recorderRef.current.stop();
+        return;
+      }
+
+      void (async () => {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          streamRef.current = stream;
+          chunksRef.current = [];
+
+          const mimeType = pickRecorderMimeType();
+          const recorder = mimeType
+            ? new MediaRecorder(stream, { mimeType })
+            : new MediaRecorder(stream);
+
+          recorder.ondataavailable = (e: BlobEvent) => {
+            if (e.data && e.data.size > 0) {
+              chunksRef.current.push(e.data);
+            }
+          };
+
+          recorder.onerror = () => {
+            releaseMediaStream();
+            recorderRef.current = null;
+            setIsListening(false);
+            setError("Recording stopped unexpectedly. Please try again or type your symptoms.");
+          };
+
+          recorder.onstop = async () => {
+            const audioBlob = new Blob(chunksRef.current, {
+              type: recorder.mimeType || mimeType || "audio/webm",
+            });
+            chunksRef.current = [];
+            recorderRef.current = null;
+            releaseMediaStream();
+            setIsListening(false);
+
+            if (audioBlob.size < 256) {
+              setError("No speech detected. Hold or speak clearly, then tap Stop listening.");
+              return;
+            }
+
+            setIsTranscribing(true);
+            try {
+              const formData = new FormData();
+              formData.append("audio", audioBlob, "symptoms.webm");
+              formData.append("language", language);
+
+              const res = await fetch("/api/triage/transcribe", {
+                method: "POST",
+                body: formData,
+              });
+              const data = (await res.json()) as {
+                transcript?: string;
+                error?: string;
+              };
+
+              if (!res.ok) {
+                throw new Error(
+                  data.error ?? "Voice transcription failed. Please type your symptoms.",
+                );
+              }
+
+              const transcript = data.transcript?.trim() ?? "";
+              if (!transcript) {
+                setError("No speech detected. Please speak clearly and try again.");
+              } else {
+                onTranscript(transcript);
+              }
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "Could not transcribe voice recording. Please type your symptoms.",
+              );
+            } finally {
+              setIsTranscribing(false);
+            }
+          };
+
+          recorderRef.current = recorder;
+          recorder.start();
+          setIsListening(true);
+
+          maxTimerRef.current = setTimeout(() => {
+            if (recorderRef.current && recorderRef.current.state !== "inactive") {
+              recorderRef.current.stop();
+            }
+          }, MAX_RECORDING_MS);
+        } catch (err) {
+          releaseMediaStream();
+          setIsListening(false);
+          const errName = err instanceof Error ? err.name : "";
+          if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+            setError(
+              "Microphone permission was denied. Please allow mic access in your browser or type your symptoms.",
+            );
+          } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+            setError(
+              "No microphone was detected. Check your device settings or type your symptoms.",
+            );
+          } else {
+            startWebSpeechFallback(onTranscript);
+          }
+        }
+      })();
+    },
+    [language, releaseMediaStream, startWebSpeechFallback],
   );
 
   const stopSpeaking = useCallback(() => {
@@ -378,6 +580,7 @@ export function useSpeech(language: LanguageCode): UseSpeechResult {
 
   return {
     isListening,
+    isTranscribing,
     isSpeaking,
     sttSupported,
     ttsSupported,
