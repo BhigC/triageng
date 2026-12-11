@@ -371,12 +371,33 @@ describe("gemini structured API integration and resilience", () => {
     expect(assessment.disclaimer).toBe(MEDICAL_DISCLAIMER);
   });
 
-  it("falls back cleanly when Gemini throws an API error", async () => {
-    mockGenerateContent.mockRejectedValueOnce(new Error("Network error 503"));
+  it("cascades to the next Gemini model when the primary model returns 503 high demand", async () => {
+    mockGenerateContent
+      .mockRejectedValueOnce(new Error("503 UNAVAILABLE high demand"))
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          questions: [
+            { id: "q-1", question: "Can you put weight on the ankle?", options: ["Yes", "No"] },
+            { id: "q-2", question: "Did you hear a pop?", options: ["Yes", "No"] },
+          ],
+        }),
+      });
+
+    const followups = await generateFollowups(intake);
+    expect(followups.source).toBe("gemini");
+    expect(followups.questions).toHaveLength(2);
+    expect(mockGenerateContent).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ model: "gemini-3.5-flash" }),
+    );
+  });
+
+  it("falls back cleanly when all Gemini models throw API errors", async () => {
+    mockGenerateContent.mockRejectedValue(new Error("Network error 503"));
     const followups = await generateFollowups(intake);
     expect(followups.source).toBe("fallback");
 
-    mockGenerateContent.mockRejectedValueOnce(new Error("Rate limit 429"));
+    mockGenerateContent.mockRejectedValue(new Error("Rate limit 429"));
     const assessment = await generateTriageAssessment(intake, []);
     expect(assessment.source).toBe("fallback");
   });

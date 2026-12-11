@@ -11,8 +11,58 @@ import type {
   UrgencyLevel,
 } from "@/types/triage";
 
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.8-flash",
+] as const;
 const GEMINI_TIMEOUT_MS = 12_000;
+
+function isRetriableModelError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return /(?:503|429|404|UNAVAILABLE|NOT_FOUND|RESOURCE_EXHAUSTED|high demand|overloaded)/i.test(
+    msg,
+  );
+}
+
+async function generateJsonWithCascade(
+  ai: GoogleGenAI,
+  params: {
+    contents: string;
+    systemInstruction: string;
+    temperature: number;
+  },
+): Promise<string> {
+  return withTimeout(async (abortSignal) => {
+    let lastError: unknown;
+    for (let i = 0; i < GEMINI_MODELS.length; i += 1) {
+      const model = GEMINI_MODELS[i];
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: params.contents,
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: "application/json",
+            temperature: params.temperature,
+            abortSignal,
+          },
+        });
+        const rawText = response?.text;
+        if (rawText) {
+          return rawText;
+        }
+        lastError = new Error(`Empty Gemini response from ${model}`);
+      } catch (err) {
+        lastError = err;
+        if (abortSignal.aborted || !isRetriableModelError(err)) {
+          throw err;
+        }
+      }
+    }
+    throw lastError ?? new Error("All Gemini models failed");
+  }, GEMINI_TIMEOUT_MS);
+}
 
 const LANGUAGE_NAMES: Record<LanguageCode, string> = {
   en: "English",
@@ -1361,25 +1411,11 @@ export async function generateFollowups(
       `Return JSON matching exactly: { "questions": [{ "id": "q-1", "question": "...", "options": ["...", "..."] }] }`,
     ].join("\n");
 
-    const response = await withTimeout(
-      (abortSignal) =>
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: prompt,
-          config: {
-            systemInstruction: buildSystemInstruction(intake.language),
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            abortSignal,
-          },
-        }),
-      GEMINI_TIMEOUT_MS,
-    );
-
-    const rawText = response.text;
-    if (!rawText) {
-      throw new Error("Empty Gemini follow-up response");
-    }
+    const rawText = await generateJsonWithCascade(ai, {
+      contents: prompt,
+      systemInstruction: buildSystemInstruction(intake.language),
+      temperature: 0.2,
+    });
 
     const parsedJson = JSON.parse(stripJsonFences(rawText));
     const validated = FollowupsOutputSchema.parse(parsedJson);
@@ -1448,25 +1484,11 @@ export async function generateTriageAssessment(
       }),
     ].join("\n");
 
-    const response = await withTimeout(
-      (abortSignal) =>
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: prompt,
-          config: {
-            systemInstruction: buildSystemInstruction(intake.language),
-            responseMimeType: "application/json",
-            temperature: 0.2,
-            abortSignal,
-          },
-        }),
-      GEMINI_TIMEOUT_MS,
-    );
-
-    const rawText = response.text;
-    if (!rawText) {
-      throw new Error("Empty Gemini assessment response");
-    }
+    const rawText = await generateJsonWithCascade(ai, {
+      contents: prompt,
+      systemInstruction: buildSystemInstruction(intake.language),
+      temperature: 0.2,
+    });
 
     const parsedJson = JSON.parse(stripJsonFences(rawText));
     const parsed = GeminiAssessmentOutputSchema.parse(parsedJson);

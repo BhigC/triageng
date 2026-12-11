@@ -4,7 +4,11 @@ import { LanguageCodeSchema, type LanguageCode } from "@/types/triage";
 
 export const maxDuration = 30;
 
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.5-flash",
+  "gemini-3.8-flash",
+] as const;
 const MAX_AUDIO_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const LANGUAGE_NAMES: Record<LanguageCode, string> = {
@@ -96,30 +100,47 @@ export async function POST(request: Request): Promise<Response> {
     const mimeType = normalizeMimeType(audioEntry.type);
 
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents: [
-        {
-          inlineData: {
-            mimeType,
-            data: base64Audio,
-          },
-        },
-        {
-          text: [
-            `Transcribe this patient's spoken health symptoms faithfully in ${LANGUAGE_NAMES[language]} (or the exact Nigerian language spoken, including Nigerian Pidgin, Yorùbá, Igbo, Hausa, or English).`,
-            `Do not add commentary, diagnoses, or extra words. If there is only silence or unintelligible noise, return {"transcript": ""}.`,
-            `Return ONLY valid JSON: {"transcript": "..."}`,
-          ].join("\n"),
-        },
-      ],
-      config: {
-        responseMimeType: "application/json",
-        temperature: 0,
-      },
-    });
+    let rawText: string | undefined;
+    let lastErr: unknown;
 
-    const rawText = response.text;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: [
+            {
+              inlineData: {
+                mimeType,
+                data: base64Audio,
+              },
+            },
+            {
+              text: [
+                `Transcribe this patient's spoken health symptoms faithfully in ${LANGUAGE_NAMES[language]} (or the exact Nigerian language spoken, including Nigerian Pidgin, Yorùbá, Igbo, Hausa, or English).`,
+                `Do not add commentary, diagnoses, or extra words. If there is only silence or unintelligible noise, return {"transcript": ""}.`,
+                `Return ONLY valid JSON: {"transcript": "..."}`,
+              ].join("\n"),
+            },
+          ],
+          config: {
+            responseMimeType: "application/json",
+            temperature: 0,
+          },
+        });
+        rawText = response.text;
+        break;
+      } catch (err) {
+        lastErr = err;
+        const msg = err instanceof Error ? err.message : String(err ?? "");
+        if (!/(?:503|429|404|UNAVAILABLE|NOT_FOUND|high demand)/i.test(msg)) {
+          throw err;
+        }
+      }
+    }
+
+    if (rawText === undefined && lastErr) {
+      throw lastErr;
+    }
     if (!rawText) {
       return Response.json({ transcript: "" }, { status: 200 });
     }
