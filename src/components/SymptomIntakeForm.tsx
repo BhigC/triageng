@@ -25,8 +25,8 @@ export interface SymptomIntakeFormProps {
 
 const AGE_GROUP_OPTIONS: { value: AgeGroup; label: string }[] = [
   { value: "infant", label: "Infant <1y" },
-  { value: "child", label: "Child 1–12" },
-  { value: "adult", label: "Adult 13–64" },
+  { value: "child", label: "Child 1–17" },
+  { value: "adult", label: "Adult 18–64" },
   { value: "older_adult", label: "Older Adult 65+" },
 ];
 

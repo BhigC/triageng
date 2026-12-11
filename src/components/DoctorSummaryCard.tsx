@@ -201,7 +201,7 @@ export function DoctorSummaryCard({ result }: DoctorSummaryCardProps) {
 
       {/* Action bar — hidden when printing */}
       <div className="no-print border-b border-border-subtle bg-surface px-5 py-3.5 sm:px-6">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
           <a
             href={whatsappUrl}
             target="_blank"

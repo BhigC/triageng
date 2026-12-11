@@ -190,9 +190,9 @@ export function FollowupStep({
 
       {/* Heading */}
       <div className="border-b border-border-subtle px-5 py-5 sm:px-7">
-        <h2 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-ink text-balance">
+        <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-ink text-balance">
           {copy.title}
-        </h2>
+        </h1>
         <p className="mt-1.5 max-w-[65ch] text-base leading-relaxed text-muted">
           {copy.subtitle}
         </p>
@@ -223,12 +223,12 @@ export function FollowupStep({
                   >
                     {index + 1}
                   </span>
-                  <h3
+                  <h2
                     id={questionGroupId}
                     className="font-display text-base font-semibold leading-snug text-ink sm:text-lg"
                   >
                     {question.question}
-                  </h3>
+                  </h2>
                 </div>
 
                 {isAnswered && (

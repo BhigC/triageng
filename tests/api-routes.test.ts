@@ -133,6 +133,41 @@ describe("API routes", () => {
       expect(data.language).toBe("yo");
     });
 
+    it("escalates to red-flag-guard emergency when a Step 2 follow-up answer contains emergency red flags", async () => {
+      const req = new Request("http://localhost/api/triage/assess", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intake: {
+            language: "en",
+            ageGroup: "adult",
+            duration: "2 days",
+            severity: 5,
+            selectedChips: ["Fever"],
+            description: "Mild fever and fatigue since yesterday",
+          },
+          answers: [
+            {
+              question: "Are you noticing any new or worsening symptoms?",
+              answer: "crushing chest pain and I cannot breathe",
+            },
+          ],
+        }),
+      });
+      const res = await assessPost(req);
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.urgency).toBe("emergency");
+      expect(data.source).toBe("red-flag-guard");
+      expect(data.doctorSummary.followupAnswers).toEqual([
+        {
+          question: "Are you noticing any new or worsening symptoms?",
+          answer: "crushing chest pain and I cannot breathe",
+        },
+      ]);
+    });
+
     it("returns valid non-emergency assessment from fallback when API key missing", async () => {
       const req = new Request("http://localhost/api/triage/assess", {
         method: "POST",

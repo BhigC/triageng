@@ -9,6 +9,7 @@ const LANGUAGE_ORDER: LanguageCode[] = ["en", "pcm", "yo", "ig", "ha"];
 export interface HeaderProps {
   language: LanguageCode;
   onLanguageChange: (lang: LanguageCode) => void;
+  languageLocked?: boolean;
   historyCount: number;
   onOpenHistory: () => void;
   onReset?: () => void;
@@ -43,6 +44,7 @@ function BrandMark() {
 export function Header({
   language,
   onLanguageChange,
+  languageLocked = false,
   historyCount,
   onOpenHistory,
   onReset,
@@ -105,16 +107,25 @@ export function Header({
         >
           {LANGUAGE_ORDER.map((code) => {
             const isActive = language === code;
+            const isLockedDisabled = languageLocked && !isActive;
             return (
               <button
                 key={code}
                 type="button"
+                disabled={isLockedDisabled}
                 aria-pressed={isActive}
+                title={
+                  isLockedDisabled
+                    ? "Start a new check to switch language"
+                    : undefined
+                }
                 onClick={() => onLanguageChange(code)}
                 className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm transition-all md:min-h-[36px] ${
                   isActive
                     ? "border border-border-subtle bg-surface font-semibold text-primary shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
-                    : "border border-transparent font-medium text-muted hover:text-ink"
+                    : isLockedDisabled
+                      ? "cursor-not-allowed border border-transparent font-medium text-muted/50"
+                      : "border border-transparent font-medium text-muted hover:text-ink"
                 }`}
               >
                 {LANGUAGE_LABELS[code]}

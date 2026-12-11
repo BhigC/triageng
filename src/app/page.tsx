@@ -330,8 +330,9 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-ground text-ink">
       <Header
-        language={intake.language}
+        language={step === "result" && result ? result.language : intake.language}
         onLanguageChange={handleLanguageChange}
+        languageLocked={step !== "intake"}
         historyCount={sessions.length}
         onOpenHistory={() => setIsHistoryOpen(true)}
         onReset={handleReset}

@@ -64,7 +64,7 @@ const FACILITY_TYPE_BADGES: Record<
 function extractPrimaryDialNumber(phone: string): string {
   const firstPart = phone.split("/")[0]?.trim() ?? phone.trim();
   const cleaned = firstPart.replace(/[^+\d]/g, "");
-  return cleaned.length > 0 ? cleaned : phone.trim();
+  return /\d/.test(cleaned) ? cleaned : "";
 }
 
 function getHeaderCopy(urgency: UrgencyLevel): {
@@ -412,6 +412,9 @@ export function ClinicFinder({ urgency }: ClinicFinderProps) {
                       FACILITY_TYPE_BADGES.hospital;
                     const isSelected = selectedClinicId === clinic.id;
                     const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${clinic.lat},${clinic.lng}`)}`;
+                    const dialNumber = clinic.phone
+                      ? extractPrimaryDialNumber(clinic.phone)
+                      : "";
 
                     return (
                       <li
@@ -465,9 +468,9 @@ export function ClinicFinder({ urgency }: ClinicFinderProps) {
                             <span>Directions</span>
                           </a>
 
-                          {clinic.phone && (
+                          {clinic.phone && dialNumber.length > 0 && (
                             <a
-                              href={`tel:${extractPrimaryDialNumber(clinic.phone)}`}
+                              href={`tel:${dialNumber}`}
                               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-border-strong hover:bg-ground"
                             >
                               <Phone className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />

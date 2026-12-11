@@ -31,9 +31,26 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const { intake, answers } = parsed.data;
-  const matches = detectRedFlags(intake);
+  const combinedDescription = [
+    intake.description,
+    ...answers.map((a) => a.answer),
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const matches = detectRedFlags({
+    ...intake,
+    description: combinedDescription,
+  });
   if (matches.length > 0) {
-    return Response.json(buildEmergencyResult(intake, matches), {
+    const emergencyResult = buildEmergencyResult(intake, matches);
+    if (answers.length > 0) {
+      emergencyResult.doctorSummary = {
+        ...emergencyResult.doctorSummary,
+        followupAnswers: answers,
+      };
+    }
+    return Response.json(emergencyResult, {
       status: 200,
     });
   }

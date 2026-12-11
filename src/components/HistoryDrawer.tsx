@@ -174,13 +174,15 @@ export function HistoryDrawer({
             <ul className="divide-y divide-border-subtle">
               {sessions.map((session) => {
                 const badge =
-                  URGENCY_BADGES[session.result.urgency] ?? URGENCY_BADGES.clinic;
+                  URGENCY_BADGES[session.result?.urgency] ?? URGENCY_BADGES.clinic;
                 const complaint =
-                  session.result.doctorSummary.chiefComplaint ||
-                  session.result.headline;
+                  session.result?.doctorSummary?.chiefComplaint ||
+                  session.result?.headline ||
+                  "Saved assessment";
                 const languageName =
-                  LANGUAGE_LABELS[session.intake.language] ??
-                  session.intake.language;
+                  LANGUAGE_LABELS[session.intake?.language] ??
+                  session.intake?.language ??
+                  "English";
 
                 return (
                   <li
